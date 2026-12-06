@@ -8,6 +8,22 @@ export const dishes = [
   { name: 'Tomato Soup', batch: null },
 ];
 export const recall = { lot: 'HERB-427', batch: 'GS-12' };
+const prepBatches = [{ id: 'GS-12', inputs: ['HERB-427'] }];
+
+function affectedDishes(lot, localBatches) {
+  const seen = new Set([lot]);
+  let added;
+  do {
+    added = false;
+    for (const batch of prepBatches) {
+      if (!seen.has(batch.id) && batch.inputs.some(input => seen.has(input))) {
+        seen.add(batch.id);
+        added = true;
+      }
+    }
+  } while (added);
+  return dishes.filter(dish => localBatches.includes(dish.batch) && seen.has(dish.batch)).map(dish => dish.name);
+}
 
 export function openStore(path) {
   const db = new DatabaseSync(path);
@@ -49,7 +65,11 @@ export function openStore(path) {
       do { code = String(randomInt(10000000, 100000000)); } while (get(code));
       const state = {
         ...recall,
-        locations: { Central: { checkout: 'verified', stock: 'awaiting confirmation' } },
+        locations: { Central: {
+          checkout: 'verified',
+          stock: 'awaiting confirmation',
+          heldDishes: affectedDishes(recall.lot, [recall.batch]),
+        } },
         events: [],
       };
       log(state, 'Recall authorized', `${recall.lot} → ${recall.batch} → Central`);
@@ -60,8 +80,10 @@ export function openStore(path) {
       if (!branches.slice(1).includes(branch)) return false;
       return update(code, state => {
         if (state.locations[branch]) return false;
-        state.locations[branch] = { checkout: 'verified', stock: 'awaiting confirmation', followUp: 'queued' };
-        log(state, 'Transfer confirmed and checkout hold applied', `${state.lot} → ${state.batch} → ${branch} → Bowl and Wrap`);
+        const heldDishes = affectedDishes(state.lot, [state.batch]);
+        if (heldDishes.length === 0) return false;
+        state.locations[branch] = { checkout: 'verified', stock: 'awaiting confirmation', followUp: 'queued', heldDishes };
+        log(state, 'Transfer confirmed and checkout hold applied', `${state.lot} → ${state.batch} → ${branch} → ${heldDishes.join(', ')}`);
         return true;
       });
     },
@@ -69,7 +91,9 @@ export function openStore(path) {
       const dish = dishes.find(item => item.name === name);
       if (!branches.includes(branch) || !dish) return null;
       return update(code, state => {
-        const blocked = dish.batch === state.batch && state.locations[branch]?.checkout === 'verified';
+        const location = state.locations[branch];
+        const heldDishes = location?.heldDishes ?? affectedDishes(state.lot, [state.batch]);
+        const blocked = location?.checkout === 'verified' && heldDishes.includes(dish.name);
         log(state, blocked ? 'Checkout rejected' : 'Demo order accepted', `${branch} · ${name}`);
         return { blocked };
       });

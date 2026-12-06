@@ -50,7 +50,7 @@ async function refresh() {
     }
     byId('batch').textContent = `Ingredient lot ${state.lot} → Green sauce batch ${state.batch}`;
     byId('locations').replaceChildren(...Object.entries(state.locations).map(([branch, status]) =>
-      item(branch, `Checkout hold ${status.checkout} · Stock ${status.stock}${status.followUp ? ' · Callback ' + status.followUp : ''}`)));
+      item(branch, `Checkout hold ${status.checkout}${status.heldDishes ? ' · ' + status.heldDishes.join(', ') : ''} · Stock ${status.stock}${status.followUp ? ' · Callback ' + status.followUp : ''}`)));
     byId('events').replaceChildren(...state.events.toReversed().map(event =>
       item(event.title, `${new Date(event.at).toLocaleTimeString()} · ${event.detail}`)));
     byId('message').textContent = '';
