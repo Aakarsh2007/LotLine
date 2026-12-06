@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LotLine · Recall drill</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header><a href="/">LotLine</a><span>Simulated recall</span></header>
+    <h1>Trace a recalled batch</h1>
+    <p class="intro">Find where the batch went, verify checkout holds and follow up with each kitchen.</p>
+    <button id="start">Start a recall drill</button>
+    <p id="message" role="status"></p>
+    <div id="incident" hidden>
+      <section id="call">
+        <h2>Call LotLine</h2>
+        <p id="phone"></p>
+        <p>Enter this code on your keypad. Tell LotLine which branch received the green sauce, then confirm its read-back.</p>
+        <output id="code"></output>
+      </section>
+      <div class="columns">
+        <section>
+          <h2>Recall scope</h2>
+          <p id="batch"></p>
+          <ul id="locations"></ul>
+        </section>
+        <section>
+          <h2>Test checkout</h2>
+          <form id="order">
+            <label>Branch <select name="branch"></select></label>
+            <label>Dish <select name="dish"></select></label>
+            <button>Place demo order</button>
+          </form>
+          <p id="result" role="status"></p>
+        </section>
+      </div>
+      <section>
+        <h2>Incident timeline</h2>
+        <ol id="events"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
